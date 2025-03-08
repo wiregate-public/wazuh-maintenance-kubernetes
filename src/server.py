@@ -7,7 +7,7 @@ from agents_cleanup import agents_cleanup
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/health':
-            self.log_message = lambda *args: None
+            self.log_message = lambda format, *args: None
             self.send_response(200)
             self.send_header('Content-type', 'text/plain')
             self.end_headers()
@@ -16,12 +16,15 @@ class HealthCheckHandler(BaseHTTPRequestHandler):
 def start_web_server():
     server_address = ('', 8080)
     httpd = HTTPServer(server_address, HealthCheckHandler)
-    print("Web server started on port 8080...")
+    print("Web server started on port 8080...", flush=True)
     httpd.serve_forever()
 
 def run_agents_cleanup(wazuh_url, username, password, threshold_seconds):
     while True:
-        agents_cleanup(wazuh_url, username, password, threshold_seconds)
+        try:
+            agents_cleanup(wazuh_url, username, password, threshold_seconds)
+        except Exception as e:
+            print(f"An error occurred: {e}", flush=True)
         time.sleep(threshold_seconds)
 
 if __name__ == '__main__':

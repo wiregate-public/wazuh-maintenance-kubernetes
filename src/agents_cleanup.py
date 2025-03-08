@@ -49,12 +49,12 @@ def agents_cleanup(wazuh_url, username, password, threshold_seconds):
         )
         response = requests.delete(remove_url, headers=headers, verify=False)
         if response.status_code == 200:
-            print("Agents removed successfully.")
+            print("Agents removed successfully.", flush=True)
         else:
             print(f"Failed to remove agents, "
-                  f"Status Code: {response.status_code}")
+                  f"Status Code: {response.status_code}", flush=True)
     else:
-        print("No agents to remove.")
+        print("No agents to remove.", flush=True)
 
 if __name__ == "__main__":
     wazuh_url = os.getenv('WAZUH_URL', 'https://localhost:55000')
