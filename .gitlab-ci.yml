@@ -1,0 +1,41 @@
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ''
+  DOCKER_HOST: tcp://docker:2375
+
+stages:
+  - build
+
+job/build:
+  tags:
+    - docker
+  stage: build
+  image: docker:28
+  interruptible: true
+  timeout: 3h
+  services:
+    - name: docker:28-dind
+      command: [ "--tls=false" ]
+  variables:
+    PLATFORMS: linux/amd64,linux/arm64
+    DOCKER_CACHE_FROM: "$CI_COMMIT_REF_SLUG"
+  before_script:
+    - mkdir -p ~/.docker/cli-plugins
+    - wget https://github.com/docker/buildx/releases/download/v0.21.2/buildx-v0.21.2.linux-amd64 -O ~/.docker/cli-plugins/docker-buildx
+    - chmod a+x ~/.docker/cli-plugins/docker-buildx
+    - docker run --rm --privileged multiarch/qemu-user-static --reset -p yes -c yes
+    - docker buildx create --use
+    - docker login -u "${CI_REGISTRY_USER}" -p "${CI_REGISTRY_PASSWORD}" "${CI_REGISTRY}"
+    - if ! docker pull "${CI_REGISTRY_IMAGE}/${DOCKER_CACHE_FROM}:latest"; then
+        export DOCKER_CACHE_FROM="dev";
+      fi
+  script:
+    - docker buildx build
+        --platform "${PLATFORMS}"
+        --tag "${CI_REGISTRY_IMAGE}/${CI_COMMIT_SHA}:latest"
+        --tag "${CI_REGISTRY_IMAGE}/${CI_COMMIT_REF_SLUG}:latest"
+        --cache-to type=inline,mode=max
+        --cache-from type=registry,ref="${CI_REGISTRY_IMAGE}/${DOCKER_CACHE_FROM}:latest"
+        --push
+        .
